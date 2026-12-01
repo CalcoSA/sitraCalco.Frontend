@@ -116,6 +116,8 @@ export interface InventoryHistoryProduct {
 export interface InventoryHistoryDay {
   date: string;
   inventoryExecutionId: string;
+  sectionId: number;
+  sectionName: string;
   products: InventoryHistoryProduct[];
 }
 

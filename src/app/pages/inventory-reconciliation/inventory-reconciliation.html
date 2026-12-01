@@ -152,13 +152,34 @@
   </div>
   @if (!loadingHistory() && history().length > 0) {
     <div class="overflow-hidden" style="border: 1px solid #e0cdbb; border-radius: 18px; background-color: #fffdf8;">
-      <div class="d-flex align-items-center gap-2 px-3 py-3" style="background-color: #f7e8d8; color: #4b2e1f; border-bottom: 1px solid #e0cdbb;">
-        <mat-icon>
-          history
-        </mat-icon>
-        <strong>
-          Historial de inventario
-        </strong>
+      <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-3 px-3 py-3" style="background-color: #f7e8d8; color: #4b2e1f; border-bottom: 1px solid #e0cdbb;">
+        <div class="d-flex align-items-center gap-2">
+          <mat-icon>
+            history
+          </mat-icon>
+          <strong>
+            Historial de inventario
+          </strong>
+        </div>
+        <button mat-stroked-button type="button" (click)="exportHistoryExcel()" [disabled]="exportingExcel() || loadingHistory() || savingObservation() || history().length === 0" style="border-color: #8b6a55; color: #4b2e1f; border-radius: 10px; height: 44px; padding: 0 20px; font-weight: 600;">
+          @if (exportingExcel()) {
+            <span class="d-inline-flex align-items-center justify-content-center gap-2" style="width: 100%; height: 44px; line-height: 1;">
+              <mat-spinner diameter="20" style="--mat-sys-primary: #4b2e1f;"></mat-spinner>
+              <span class="d-flex align-items-center" style="height: 20px; line-height: 20px;">
+                Exportando...
+              </span>
+            </span>
+          } @else {
+            <span class="d-inline-flex align-items-center justify-content-center gap-2" style="width: 100%; height: 44px; line-height: 1;">
+              <mat-icon style="display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; font-size: 20px; line-height: 20px; margin: 0;">
+                table_view
+              </mat-icon>
+              <span class="d-flex align-items-center" style="height: 20px; line-height: 20px;">
+                Exportar Excel
+              </span>
+            </span>
+          }
+        </button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-100" style="border-collapse: collapse; min-width: max-content; background-color: #fffdf8;">
@@ -173,15 +194,15 @@
               <th rowspan="3" class="px-3 py-3 text-start" style="min-width: 170px; border-right: 1px solid #e0cdbb; border-bottom: 1px solid #e0cdbb;">
                 Unidad de medida
               </th>
-              @for (day of history(); track day.inventoryExecutionId) {
-                <th [attr.colspan]="getDateColumnSpan(day)" class="px-3 py-2 text-center" style="background-color: #f7e8d8; border-right: 1px solid #d8bfa9; border-bottom: 1px solid #d8bfa9; font-size: 15px; font-weight: 700;">
-                  {{ formatHistoryDate(day.date) }}
+              @for (date of historyDates(); track date.date) {
+                <th [attr.colspan]="getDateColumnSpan(date.countNumbers)" class="px-3 py-2 text-center" style="background-color: #f7e8d8; border-right: 1px solid #d8bfa9; border-bottom: 1px solid #d8bfa9; font-size: 15px; font-weight: 700;">
+                  {{ formatHistoryDate(date.date) }}
                 </th>
               }
             </tr>
             <tr style="color: #4b2e1f;">
-              @for (day of history(); track day.inventoryExecutionId) {
-                @for (countNumber of getCountNumbers(day); track countNumber) {
+              @for (date of historyDates(); track date.date) {
+                @for (countNumber of date.countNumbers; track countNumber) {
                   <th [attr.colspan]="isWarehouse ? 5 : 6" class="px-3 py-2 text-center" style="background-color: #fff8ef; border-right: 1px solid #e0cdbb; border-bottom: 1px solid #e0cdbb; font-weight: 700;">
                     Conteo {{ countNumber }}
                   </th>
@@ -189,30 +210,18 @@
               }
             </tr>
             <tr style="color: #6b4a3a;">
-              @for (day of history(); track day.inventoryExecutionId) {
-                @for (countNumber of getCountNumbers(day); track countNumber) {
+              @for (date of historyDates(); track date.date) {
+                @for (countNumber of date.countNumbers; track countNumber) {
                   @if (isWarehouse) {
-                    <th class="px-3 py-2 text-center" style="min-width: 120px; border-bottom: 1px solid #e0cdbb;">
-                      Valor
-                    </th>
+                    <th class="px-3 py-2 text-center">Valor</th>
                   } @else {
-                    <th class="px-3 py-2 text-center" style="min-width: 100px; border-bottom: 1px solid #e0cdbb;">
-                      Abierto
-                    </th>
-                    <th class="px-3 py-2 text-center" style="min-width: 100px; border-bottom: 1px solid #e0cdbb;">
-                      Cerrado
-                    </th>
+                    <th class="px-3 py-2 text-center">Abierto</th>
+                    <th class="px-3 py-2 text-center">Cerrado</th>
                   }
-                  <th class="px-3 py-2 text-center" style="min-width: 145px; border-bottom: 1px solid #e0cdbb;">
-                    Factor
-                  </th>
-                  <th class="px-3 py-2 text-center" style="min-width: 155px; border-bottom: 1px solid #e0cdbb;">
-                    Existencia Siesa
-                  </th>
-                  <th class="px-3 py-2 text-center" style="min-width: 130px; border-bottom: 1px solid #e0cdbb;">
-                    Diferencia
-                  </th>
-                  <th class="px-3 py-2 text-center" style="min-width: 100px; border-right: 1px solid #d8bfa9; border-bottom: 1px solid #e0cdbb;">
+                  <th class="px-3 py-2 text-center">Factor</th>
+                  <th class="px-3 py-2 text-center">Existencia Siesa</th>
+                  <th class="px-3 py-2 text-center">Diferencia</th>
+                  <th class="px-3 py-2 text-center" style="border-right: 1px solid #d8bfa9;">
                     Comentario
                   </th>
                 }
@@ -220,126 +229,102 @@
             </tr>
           </thead>
           <tbody>
-            @for (product of tableProducts(); track product.reference) {
-              <tr style="border-bottom: 1px solid #ebe6e2;">
-                <td class="px-3 py-3" style="color: #4b2e1f; white-space: nowrap;">
-                  {{ product.reference }}
+            @for (section of tableSections(); track section.sectionId) {
+              <tr style="background-color: #f7e8d8;">
+                <td [attr.colspan]="totalHistoryColumns()" class="px-3 py-3" style="color: #4b2e1f; font-size: 15px; font-weight: 700; border-top: 1px solid #d8bfa9; border-bottom: 1px solid #d8bfa9;">
+                  {{ section.sectionName }}
                 </td>
-                <td class="px-3 py-3" style="color: #4b2e1f;">
-                  <strong>
-                    {{ product.productName }}
-                  </strong>
-                </td>
-                <td class="px-3 py-3" style="color: #4b2e1f; white-space: nowrap; border-right: 1px solid #e0cdbb;">
-                  {{ product.unitOfMeasure }}
-                </td>
-                @for (day of history(); track day.inventoryExecutionId) {
-                  @for (countNumber of getCountNumbers(day); track countNumber) {
-                    @if (getHistoryCount(day, product.reference, countNumber); as count) {
-                      @if (isWarehouse) {
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f;">
-                          {{ count.countValue ?? '—' }}
-                        </td>
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f;">
-                          <span class="d-inline-flex align-items-center justify-content-center rounded-pill px-3 py-1" style="min-width: 80px; background-color: #f7e8d8; font-weight: 600;">
-                            {{ count.multiplicationValue ?? '—' }}
-                          </span>
-                        </td>
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f;">
-                          @if (count.siesaStock !== null) {
-                            <span class="d-inline-flex align-items-center justify-content-center rounded-pill px-3 py-1" style="min-width: 90px; background-color: #e8f5e9; color: #2e7d32; font-weight: 600;">
-                              {{ count.siesaStock }}
+              </tr>
+              @for (product of section.products; track product.reference + '|' + product.unitOfMeasure) {
+                <tr style="border-bottom: 1px solid #ebe6e2;">
+                  <td class="px-3 py-3" style="color: #4b2e1f; white-space: nowrap;">
+                    {{ product.reference }}
+                  </td>
+                  <td class="px-3 py-3" style="color: #4b2e1f;">
+                    <strong>
+                      {{ product.productName }}
+                    </strong>
+                  </td>
+                  <td class="px-3 py-3" style="color: #4b2e1f; white-space: nowrap; border-right: 1px solid #e0cdbb;">
+                    {{ product.unitOfMeasure }}
+                  </td>
+                  @for (date of historyDates(); track date.date) {
+                    @for (countNumber of date.countNumbers; track countNumber) {
+                      @if (getHistoryCount(date.date, section.sectionId, product.reference, product.unitOfMeasure, countNumber); as count) {
+                        @if (isWarehouse) {
+                          <td class="px-3 py-3 text-center">
+                            {{ count.countValue ?? '—' }}
+                          </td>
+                          <td class="px-3 py-3 text-center">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-pill px-3 py-1" style="min-width: 80px; background-color: #f7e8d8; color: #4b2e1f; font-weight: 600;">
+                              {{ count.multiplicationValue ?? '—' }}
                             </span>
-                          } @else {
-                            <span style="color: #b7aaa2;">
-                              —
+                          </td>
+                        } @else {
+                          <td class="px-3 py-3 text-center">
+                            {{ count.open ?? '—' }}
+                          </td>
+                          <td class="px-3 py-3 text-center">
+                            {{ count.closed ?? '—' }}
+                          </td>
+                          <td class="px-3 py-3 text-center">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-pill px-3 py-1" style="min-width: 80px; background-color: #f7e8d8; color: #4b2e1f; font-weight: 600;">
+                              {{ count.multiplicationValue ?? '—' }}
                             </span>
-                          }
-                        </td>
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f; border-right: 1px solid #e0cdbb;">
-                          @if (getDifference(count) !== null) {
-                            <strong>
-                              {{ getDifference(count) }}
-                            </strong>
-                          } @else {
-                            <span style="color: #b7aaa2;">
-                              —
-                            </span>
-                          }
-                        </td>
-                        <td class="px-3 py-3 text-center" style="border-right: 1px solid #e0cdbb;">
-                          <button mat-icon-button type="button" (click)="openObservationModal(product, count)" [matTooltip]="count.observations ? 'Ver o agregar comentario' : 'Agregar comentario'" [style.color]="count.observations ? '#2e7d32' : '#4b2e1f'">
-                            <mat-icon>
-                              {{ count.observations ? 'comment' : 'add_comment' }}
-                            </mat-icon>
-                          </button>
-                        </td>
-                      } @else {
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f;">
-                          {{ count.open ?? '—' }}
-                        </td>
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f;">
-                          {{ count.closed ?? '—' }}
-                        </td>
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f;">
-                          <span class="d-inline-flex align-items-center justify-content-center rounded-pill px-3 py-1" style="min-width: 80px; background-color: #f7e8d8; font-weight: 600;">
-                            {{ count.multiplicationValue ?? '—' }}
-                          </span>
-                        </td>
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f;">
-                          @if (count.siesaStock !== null) {
-                            <span class="d-inline-flex align-items-center justify-content-center rounded-pill px-3 py-1" style="min-width: 90px; background-color: #e8f5e9; color: #2e7d32; font-weight: 600;">
-                              {{ count.siesaStock }}
-                            </span>
-                          } @else {
-                            <span style="color: #b7aaa2;">
-                              —
-                            </span>
-                          }
-                        </td>
-                        <td class="px-3 py-3 text-center" style="color: #4b2e1f; border-right: 1px solid #e0cdbb;">
-                          @if (getDifference(count) !== null) {
-                            <strong>
-                              {{ getDifference(count) }}
-                            </strong>
-                          } @else {
-                            <span style="color: #b7aaa2;">
-                              —
-                            </span>
-                          }
-                        </td>
-                        <td class="px-3 py-3 text-center" style="border-right: 1px solid #e0cdbb;">
-                          <button mat-icon-button type="button" (click)="openObservationModal(product, count)" [matTooltip]="count.observations ? 'Ver o agregar comentario' : 'Agregar comentario'" [style.color]="count.observations ? '#2e7d32' : '#4b2e1f'">
-                            <mat-icon>
-                              {{ count.observations ? 'comment' : 'add_comment' }}
-                            </mat-icon>
-                          </button>
-                        </td>
-                      }
-                    } @else {
-                      @if (isWarehouse) {
-                        @for (column of [1, 2, 3, 4]; track column) {
-                          <td class="px-3 py-3 text-center" [style.border-right]="column === 4 ? '1px solid #e0cdbb' : null" style="color: #b7aaa2;">
-                            —
                           </td>
                         }
+                        <td class="px-3 py-3 text-center">
+                          @if (count.siesaStock != null) {
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-pill px-3 py-1" style="min-width: 90px; background-color: #e8f5e9; color: #2e7d32; font-weight: 600;">
+                              {{ count.siesaStock }}
+                            </span>
+                          } @else {
+                            <span style="color: #b7aaa2;">
+                              —
+                            </span>
+                          }
+                        </td>
+                        <td class="px-3 py-3 text-center">
+                          @if (getDifference(count) !== null) {
+                            <strong style="color: #4b2e1f;">
+                              {{ getDifference(count) }}
+                            </strong>
+                          } @else {
+                            <span style="color: #b7aaa2;">—</span>
+                          }
+                        </td>
+                        <td class="px-3 py-3 text-center" style="border-right: 1px solid #e0cdbb;">
+                          <button mat-icon-button type="button" (click)="openObservationModal(product, count)" [matTooltip]="count.observations ? 'Ver o agregar comentario' : 'Agregar comentario'" [style.color]="count.observations ? '#2e7d32' : '#4b2e1f'">
+                            <mat-icon>
+                              {{ count.observations ? 'comment' : 'add_comment' }}
+                            </mat-icon>
+                          </button>
+                        </td>
                       } @else {
-                        @for (column of [1, 2, 3, 4, 5]; track column) {
-                          <td class="px-3 py-3 text-center" [style.border-right]="column === 5 ? '1px solid #e0cdbb' : null" style="color: #b7aaa2;">
-                            —
-                          </td>
+                        @if (isWarehouse) {
+                          @for (column of [1, 2, 3, 4, 5]; track column) {
+                            <td class="px-3 py-3 text-center" [style.border-right]="column === 5 ? '1px solid #e0cdbb' : null" style="color: #b7aaa2;">
+                              —
+                            </td>
+                          }
+                        } @else {
+                          @for (column of [1, 2, 3, 4, 5, 6]; track column) {
+                            <td class="px-3 py-3 text-center" [style.border-right]="column === 6 ? '1px solid #e0cdbb' : null" style="color: #b7aaa2;">
+                              —
+                            </td>
+                          }
                         }
                       }
                     }
                   }
-                }
-              </tr>
+                </tr>
+              }
             }
           </tbody>
         </table>
       </div>
       <div class="px-3 py-3" style="border-top: 1px solid #ebe6e2; color: #6b4a3a; font-size: 13px;">
-        {{ tableProducts().length }} producto(s) · {{ history().length }} fecha(s)
+        {{ tableSections().length }} sección(es) · {{ historyDates().length }} fecha(s)
       </div>
     </div>
   }
