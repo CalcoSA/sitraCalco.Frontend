@@ -32,18 +32,21 @@ export class InventoryService {
     return this.http.get<ApiResponse<InventoryTodayExecutionResult>>(`${apiConfig.inventoryBaseUrl}/Inventory/today-execution`, { params });
   }
 
-  getHistory(from: string, to: string | null, solutionCenterId: number, inventoryConfigurationId: number, sectionId: number): Observable<ApiResponse<InventoryHistoryDay[]>> {
+  getHistory(from: string, to: string | null, solutionCenterId: number, inventoryConfigurationId: number, sectionId: number | null = null): Observable<ApiResponse<InventoryHistoryDay[]>> {
     let params = new HttpParams()
       .set('from', from)
       .set('solutionCenterId', solutionCenterId.toString())
-      .set('inventoryConfigurationId', inventoryConfigurationId.toString())
-      .set('sectionId', sectionId.toString());
+      .set('inventoryConfigurationId', inventoryConfigurationId.toString());
 
     if (to) {
       params = params.set('to', to);
     }
 
-    return this.http.get<ApiResponse<InventoryHistoryDay[]>>(`${apiConfig.inventoryBaseUrl}/Inventory/history`, { params, });
+    if (sectionId !== null && sectionId !== undefined) {
+      params = params.set('sectionId', sectionId.toString());
+    }
+
+    return this.http.get<ApiResponse<InventoryHistoryDay[]>>(`${apiConfig.inventoryBaseUrl}/Inventory/history`, { params });
   }
 
   create(data: InventoryCreate): Observable<ApiResponse<InventorySaveResult>> {
