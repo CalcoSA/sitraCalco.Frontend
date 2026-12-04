@@ -1,1 +1,99 @@
-<p>erp-files works!</p>
+<div class="d-flex flex-column gap-4">
+  <div class="d-flex align-items-center gap-2" style="min-height: 40px;">
+    <mat-icon style="color: #4b2e1f; font-size: 30px; width: 30px; height: 30px;">
+      description
+    </mat-icon>
+    <h2 class="m-0" style="color: #4b2e1f; font-size: 26px; font-weight: 600;">
+      Planos ERP
+    </h2>
+  </div>
+  <div style="border: 1px solid #e0cdbb; border-radius: 20px; background-color: #fffdf8; padding: 24px;">
+    <div class="d-flex align-items-center gap-2 mb-4">
+      <mat-icon style="color: #4b2e1f;">
+        file_download
+      </mat-icon>
+      <h3 class="m-0" style="color: #4b2e1f; font-size: 18px; font-weight: 600;">
+        Generación de planos SIESA
+      </h3>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="exportPlanes()">
+      <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2" style="color: #4b2e1f; font-size: 14px; font-weight: 600;">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">
+            calendar_today
+          </mat-icon>
+          Fecha del inventario
+        </div>
+        <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic" class="w-100">
+          <input matInput [matDatepicker]="inventoryDatePicker" formControlName="date" placeholder="DD/MM/AAAA" autocomplete="off" />
+          <mat-datepicker-toggle matIconSuffix [for]="inventoryDatePicker"></mat-datepicker-toggle>
+          <mat-datepicker
+            #inventoryDatePicker>
+          </mat-datepicker>
+        </mat-form-field>
+      </div>
+      <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2" style="color: #4b2e1f; font-size: 14px; font-weight: 600;">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">
+            store
+          </mat-icon>
+          Centros de solución
+        </div>
+        <mat-radio-group formControlName="mode" class="d-flex flex-column flex-sm-row gap-3">
+          <mat-radio-button value="ALL">
+            Todos los centros
+          </mat-radio-button>
+          <mat-radio-button value="SELECTED">
+            Seleccionar uno o varios centros
+          </mat-radio-button>
+        </mat-radio-group>
+      </div>
+      @if (form.controls.mode.value === 'SELECTED') {
+        <div class="mb-4">
+          <div class="mb-2" style="color: #4b2e1f; font-size: 14px; font-weight: 600;">
+            Selecciona los centros
+          </div>
+          @if (loadingCenters()) {
+            <div class="d-flex align-items-center justify-content-center" style="height: 56px; border: 1px solid #e0cdbb; border-radius: 12px;">
+              <mat-spinner diameter="26"></mat-spinner>
+            </div>
+          } @else {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-100">
+              <mat-icon matPrefix style="color: #8b6a55;">
+                store
+              </mat-icon>
+              <mat-select multiple formControlName="solutionCenterIds" placeholder="Seleccione uno o varios centros">
+                @for (center of solutionCenters(); track center.solutionCenterId) {
+                  <mat-option [value]="center.solutionCenterId">
+                    {{ center.solutionCenterCode }} - {{ center.solutionCenterName }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <div class="mt-2" style="font-size: 13px; color: #8b6a55;">
+              {{ form.controls.solutionCenterIds.value.length }} centro(s) seleccionado(s).
+            </div>
+          }
+        </div>
+      }
+      <div class="d-flex justify-content-end">
+        <button mat-flat-button type="submit" [disabled]="exporting()" style="height: 48px; min-width: 190px; padding: 0 20px; background-color: #4b2e1f; color: #ffffff; border-radius: 10px; font-weight: 600;">
+          @if (exporting()) {
+            <span class="d-flex align-items-center gap-2">
+              <mat-spinner diameter="20" style="--mat-sys-primary: #ffffff;">
+              </mat-spinner>
+              Generando planos...
+            </span>
+          } @else {
+            <span class="d-flex align-items-center gap-2">
+              <mat-icon>
+                download
+              </mat-icon>
+              Generar y descargar
+            </span>
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
