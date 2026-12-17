@@ -35,6 +35,23 @@
       <div class="mb-4">
         <div class="d-flex align-items-center gap-2 mb-2" style="color: #4b2e1f; font-size: 14px; font-weight: 600;">
           <mat-icon style="font-size: 18px; width: 18px; height: 18px;">
+            tag
+          </mat-icon>
+          Consecutivo F410
+        </div>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-100">
+          <input matInput type="text" formControlName="f410" placeholder="Ejemplo: 00000052" maxlength="8" inputmode="numeric" autocomplete="off" />
+          <mat-hint>El consecutivo debe contener 8 dígitos numéricos.</mat-hint>
+          @if (form.controls.f410.invalid) {
+            <mat-error>
+              Debes ingresar exactamente 8 dígitos numéricos.
+            </mat-error>
+          }
+        </mat-form-field>
+      </div>
+      <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2" style="color: #4b2e1f; font-size: 14px; font-weight: 600;">
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">
             store
           </mat-icon>
           Centros de solución
@@ -77,7 +94,7 @@
         </div>
       }
       <div class="d-flex justify-content-end">
-        <button mat-flat-button type="submit" [disabled]="exporting()" style="height: 48px; min-width: 190px; padding: 0 20px; background-color: #4b2e1f; color: #ffffff; border-radius: 10px; font-weight: 600;">
+        <button mat-flat-button type="submit" [disabled]="exporting() || form.controls.f410.invalid" style="height: 48px; min-width: 190px; padding: 0 20px; background-color: #4b2e1f; color: #ffffff; border-radius: 10px; font-weight: 600;">
           @if (exporting()) {
             <span class="d-flex align-items-center gap-2">
               <mat-spinner diameter="20" style="--mat-sys-primary: #ffffff;">
