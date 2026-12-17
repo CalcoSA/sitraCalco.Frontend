@@ -24,7 +24,11 @@ export class InventoryExportService {
     return this.http.get<ApiResponse<InventoryExportResult>>(`${apiConfig.inventoryBaseUrl}/InventoryExport/siesa`, { params });
   }
 
-  buildFiles(data: InventoryExportResult): SiesaPlaneFile[] {
+  buildFiles(data: InventoryExportResult, f410: string): SiesaPlaneFile[] {
+
+    if (!/^[0-9]{8}$/.test(f410)) {
+      throw new Error('El consecutivo F410 debe contener exactamente 8 dígitos numéricos.');
+    }
 
     if (!data.siesaParameters) {
       throw new Error('No se recibieron parámetros SIESA.');
@@ -39,12 +43,16 @@ export class InventoryExportService {
 
     for (const center of data.solutionCenters) {
 
-      const content = this.buildCenterPlane(center, data.siesaParameters);
+      const content = this.buildCenterPlane(center, data.siesaParameters, f410);
       const configurationNames = [...new Set(center.inventories.map(i => i.inventoryConfigurationName).filter((name): name is string => !!name))];
-      const configurationName = configurationNames.length === 1 ? configurationNames[0] : 'VARIOS_INVENTARIOS';
-      const f410Values = [...new Set(center.inventories.map(i => i.f410).filter((f410): f410 is string => !!f410))];
-      const f410Name = f410Values.length === 1 ? f410Values[0] : 'MULTIF410';
-      const baseName = `${this.safeName(center.solutionCenterName)}` + `-${this.safeName(configurationName)}` + `-${f410Name}`;
+
+      const configurationName = configurationNames.length === 1
+        ? configurationNames[0]
+        : 'VARIOS_INVENTARIOS';
+
+      const baseName = `${this.safeName(center.solutionCenterName)}`
+        + `-${this.safeName(configurationName)}`
+        + `-${f410}`;
 
       let fileName = `${baseName}-PlanosPDV.txt`;
 
@@ -53,13 +61,14 @@ export class InventoryExportService {
       }
 
       usedNames.add(fileName);
+
       files.push({ fileName, content });
     }
 
     return files;
   }
 
-  private buildCenterPlane(center: InventoryExportCenter, params: SiesaExportParameters): string {
+  private buildCenterPlane(center: InventoryExportCenter, params: SiesaExportParameters, f410: string): string {
 
     if (!center.inventories?.length) {
       throw new Error(`${center.solutionCenterCode}: no tiene inventarios para exportar.`);
@@ -73,23 +82,21 @@ export class InventoryExportService {
     for (const inventory of center.inventories) {
 
       if (inventory.diagnostics?.length) {
-        const messages = inventory.diagnostics.map(d => d.message).join('; ');
+        const messages = inventory.diagnostics
+          .map(d => d.message)
+          .join('; ');
 
-        throw new Error(`${center.solutionCenterCode} / ` + `${inventory.sectionName}: ${messages}`);
-      }
-
-      if (!inventory.f410) {
-        throw new Error(`${center.solutionCenterCode} / ` + `${inventory.sectionName}: no tiene F410.`);
+        throw new Error(`${center.solutionCenterCode} / ${inventory.sectionName}: ${messages}`);
       }
 
       const items = this.getLastCountItems(inventory);
 
       if (!items.length) {
-        throw new Error(`${center.solutionCenterCode} / ` + `${inventory.sectionName}: no tiene productos para exportar.`);
+        throw new Error(`${center.solutionCenterCode} / ${inventory.sectionName}: no tiene productos para exportar.`);
       }
 
       for (const item of items) {
-        lines.push(this.buildDetailRecord(sequence++, center.siesaWarehouseCode, inventory.f410, item, params));
+        lines.push(this.buildDetailRecord(sequence++, center.siesaWarehouseCode, f410, item, params));
       }
     }
 
