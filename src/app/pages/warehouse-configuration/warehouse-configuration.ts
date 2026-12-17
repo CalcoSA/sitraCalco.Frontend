@@ -66,7 +66,7 @@ export class WarehouseConfiguration implements OnInit {
   get canCreateSection(): boolean {
     const role = this.sessionService.getUser() ?.nameRole ?.trim().toUpperCase() ?? '';
     
-    return [ 'COSTOS', 'CONTROL INTERNO', 'ADMINISTRADOR', 'ALMACEN' ].includes(role);
+    return [ 'LIDER COSTOS', 'CONTROL DE PROCESOS', 'ADMINISTRADOR', 'LIDER ALMACÉN', 'ANALISTA ALMACÉN', 'AUXILIAR COSTOS' ].includes(role);
   }
 
   loadSolutionCenters(page = this.page(), take = this.take()): void {
