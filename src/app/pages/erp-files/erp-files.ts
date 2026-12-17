@@ -142,6 +142,7 @@ export class ErpFiles implements OnInit {
 
   readonly form = this.formBuilder.group({
     date: this.formBuilder.control<Date | null>(null, { validators: [Validators.required] }),
+    f410: this.formBuilder.nonNullable.control('', { validators: [ Validators.required, Validators.pattern(/^[0-9]{8}$/)] }),
     mode: this.formBuilder.nonNullable.control<ErpExportSelectionMode>('ALL'),
     solutionCenterIds: this.formBuilder.nonNullable.control<number[]>([])
   });
@@ -186,10 +187,16 @@ export class ErpFiles implements OnInit {
       return;
     }
 
-    const { date, mode, solutionCenterIds } = this.form.getRawValue();
+    const { date, f410, mode, solutionCenterIds } = this.form.getRawValue();
 
     if (!(date instanceof Date) || Number.isNaN(date.getTime()) || this.form.controls.date.invalid) {
       this.responseModalService.show('warning', 'Fecha inválida', 'Debes ingresar una fecha válida en formato DD/MM/AAAA.');
+      return;
+    }
+
+    if (!/^[0-9]{8}$/.test(f410)) {
+      this.form.controls.f410.markAsTouched();
+      this.responseModalService.show('warning', 'Consecutivo F410 inválido', 'Debes ingresar un consecutivo F410 de exactamente 8 dígitos numéricos.');
       return;
     }
 
@@ -221,7 +228,7 @@ export class ErpFiles implements OnInit {
         }
       }
 
-      const files = this.exportService.buildFiles(response.result);
+      const files = this.exportService.buildFiles(response.result, f410);
       const forceZip = mode === 'ALL' || ids.length > 1;
 
       await this.exportService.downloadFiles(files, formattedDate, forceZip);
